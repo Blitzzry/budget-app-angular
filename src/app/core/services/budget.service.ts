@@ -3,12 +3,22 @@ import { CategoryInterface, presetCategoryInterface } from '../models/category.m
 import { AuthService } from './auth.service';
 import { CategoriesRepository } from './categories-repository.service';
 import { SupabaseService } from './supabase.service';
+import { debounceTime, fromEvent } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Injectable({
   providedIn: 'root'
 })
 export class BudgetService {
   constructor(private authService: AuthService, private catsRep: CategoriesRepository, private supabaseService: SupabaseService) {
+    fromEvent(window, 'resize')
+      .pipe(
+        debounceTime(150),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => {
+        this.windowWidth.set(window.innerWidth)
+      })
     effect(() => {
       if (this.authService.userIsLoggedIn() == false) {
         this.categories.set(this.publicCats)
@@ -16,7 +26,6 @@ export class BudgetService {
       } else {
         this.catsRep.getAllPresets().then((savedArrPresets) => {
           savedArrPresets.map((savedPreset) => {
-            console.log(savedPreset)
             this.userPresets.update(presets => [...presets, savedPreset])
           })
         })
@@ -77,10 +86,6 @@ export class BudgetService {
     { id: 5, name: 'Gustos propios', percentage: 30, isLocked: false, assignedAmount: 0, iconName: 'entertainment' as const }
   ]);
 
-  windowResizer = computed(() => {
-    return this.windowWidth.set(window.innerWidth)
-  })
-
   totalAssigned = computed(() => {
     return this.categories()
       .reduce((acc, cat) => acc + (cat.assignedAmount || 0), 0);
@@ -93,7 +98,6 @@ export class BudgetService {
   })
 
   async distributePercentage(): Promise<void> {
-    console.log(this.categories().length)
     const updatedCats = this.categories()
       .map(cat => {
         const updatedCategory = cat.isLocked === false ? {
@@ -129,9 +133,9 @@ export class BudgetService {
   }
 
   async savePreset(preset: CategoryInterface[]) {
-    console.log(preset)
     const presetUUID: string = crypto.randomUUID()
-    const newPreset: presetCategoryInterface = {preset_id: presetUUID,
+    const newPreset: presetCategoryInterface = {
+      preset_id: presetUUID,
       preset_name: `Preset ${this.userPresets().length + 1}`,
       categories: preset
     }
@@ -140,7 +144,6 @@ export class BudgetService {
   }
 
   async deletePreset(presetId: string) {
-    console.log(presetId)
     await this.catsRep.deletePreset(presetId)
     this.userPresets.update(presets => presets.filter(preset => preset.preset_id !== presetId));
   }

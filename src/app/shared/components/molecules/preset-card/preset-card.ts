@@ -19,7 +19,6 @@ export class PresetCard {
   })
 
   applyPreset(savedPreset: CategoryInterface[]) {
-    console.log(savedPreset)
     this.budgetService.applyPreset(savedPreset);
   }
 }

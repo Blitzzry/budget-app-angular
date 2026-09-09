@@ -39,7 +39,4 @@ export class Page implements OnInit {
   ngOnInit() {
     this.totalBalance = this.budgetService.totalBalance();
   }
-  openModal() {
-
-  }
 }

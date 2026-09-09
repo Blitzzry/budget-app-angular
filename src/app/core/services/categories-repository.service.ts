@@ -48,7 +48,7 @@ export class CategoriesRepository {
         return (data ?? [])
     }
 
-    async create(category: Omit<CategoryInterface, 'id' | 'assigned_amount'>): Promise<CategoryInterface> {
+    async create(category: Omit<CategoryInterface, 'id' | 'assignedAmount'>): Promise<CategoryInterface> {
         const { data, error } = await this.supabaseService.client
             .from('categories')
             .insert({
