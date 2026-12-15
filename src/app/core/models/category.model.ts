@@ -5,6 +5,8 @@ export interface CategoryInterface {
     isLocked: boolean;
     assignedAmount: number;
     totalAmount?: number;
+    /** Color elegido (1–8, paleta --series-N). Sin valor: se asigna uno automático. */
+    color?: number;
     iconName: 'personal' | 'house' | 'health' | 'heart' | 'savings' | 'pencil-square' | 'lock' | 'arrow-up-circle' | 'arrow-down-circle' | 'plus' | 'shopping-cart' | 'food' | 'transport' | 'entertainment' | 'pencil' | 'trash';
 }
 

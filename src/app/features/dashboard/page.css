@@ -1,12 +1,49 @@
-.total-presets {
-    display: flex;
-    flex-direction: column;
+/* Móvil: lo que más se usa primero — balance, agregar, la lista y al final los presets.
+   Tablet: balance arriba; "Nueva categoría" y Presets lado a lado; la lista debajo.
+   Escritorio: dos columnas independientes — balance y lista a la izquierda;
+   "Nueva categoría" y Presets juntos a la derecha. Ninguna tarjeta se estira. */
+.dashboard {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "hero"
+        "new"
+        "list"
+        "presets";
+    align-items: start;
 }
 
+.col { display: contents; }
+
+.area-hero { grid-area: hero; }
+.area-new { grid-area: new; }
+.area-list { grid-area: list; }
+.area-presets { grid-area: presets; }
+
 @media (min-width: 768px) {
-    .total-presets {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-template-rows: repeat(1, minmax(0, 1fr));
+    .dashboard {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "hero    hero"
+            "new     presets"
+            "list    list";
     }
+}
+
+@media (min-width: 1024px) {
+    .dashboard {
+        grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
+        grid-template-areas: "main side";
+    }
+
+    .col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+    }
+
+    .col-main { grid-area: main; }
+    .col-side { grid-area: side; }
 }

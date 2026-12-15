@@ -1,43 +1,116 @@
-<div class="flex items-center justify-between p-4">
-    <app-icon class="icon" [name]="iconName" />
-    <div class="cats-info md:gap-3 items-center justify-center">
+<div class="clip">
+<div class="row" [class.is-editing]="editing" [class.is-locked]="isLocked">
+    <div class="cell cell-name" role="cell">
+        <span class="cat-icon">
+            <app-icon [name]="iconName" />
+        </span>
         @if (editing) {
-        <input [(ngModel)]="editedCategory.name" class="principal input place-self-start" (input)="onInput($event)" />
+        <input [(ngModel)]="editedCategory.name" class="field field-compact principal"
+            [attr.aria-label]="'Nombre de ' + categoryName" (keydown.enter)="onEditChange()"
+            (keydown.escape)="cancelEdit()" />
         } @else {
-        <p class="principal place-self-start">{{ categoryName }}</p>
-        }
-        @if (editing) {
-        <input [value]="displayPercentageValue" type=text id="percentage" class="principal place-self-center input"
-            (input)="onInput($event)" />
-        } @else {
-        <span class="percentage income place-self-center">{{ percentage | number:'1.0-2' }}%</span>
-        }
-    
-        @if (editing) {
-        <input [value]="displayAssignedValue" type="text" id="assignedAmount" class="principal place-self-center input"
-            (input)="onInput($event)" />
-        } @else {
-        <p class="assigned-amount principal place-self-center">${{ assignedAmount | number:'1.0-2' }}</p>
-        }
-    </div>
-    <div class="cats-btns gap-1 md:gap-3 items-center">
-        @if(!editing){
+        <span class="name principal">{{ categoryName }}</span>
         @if (isLocked) {
-        <button (click)="lockCategory()">
-            <app-icon class="icon" [name]="'lock'" />
-        </button>
-        } @if (!isLocked){
-        <button (click)="lockCategory()">
-            <app-icon class="principal" [name]="'unlock'" />
-        </button>
-        }}
-        @if (!isLocked) {
-        <button (click)="onEditChange()">
-            <app-icon class="principal" [name]="'pencil'" />
-        </button>
-        <button (click)="deleteCategory()">
-            <app-icon class="principal" [name]="'trash'" />
+        <span class="locked-badge" title="Bloqueada: Repartir no la cambia" animate.enter="anim-pop-in">
+            <app-icon [name]="'lock'" /><span class="sr-only">Bloqueada</span>
+        </span>
+        }
+        }
+    </div>
+
+    <div class="cell cell-pct" role="cell">
+        <span class="mini-track" aria-hidden="true">
+            <span class="mini-fill" [style.--fill]="(percentage > 100 ? 100 : percentage) + '%'"
+                [style.background]="rowColor()"></span>
+        </span>
+        @if (editing) {
+        <span class="edit-label eyebrow" aria-hidden="true">Porcentaje</span>
+        <span class="field-suffix">
+            <input [value]="displayPercentageValue" type="text" inputmode="decimal" data-field="percentage"
+                [style.width]="fieldWidth(displayPercentageValue, 3)" class="field field-compact num text-right principal" [attr.aria-label]="'Porcentaje de ' + categoryName"
+                (input)="onInput($event)" (keydown.enter)="onEditChange()" (keydown.escape)="cancelEdit()" />
+            <span class="text-secondary num" aria-hidden="true">%</span>
+        </span>
+        } @else {
+        <app-animated-number class="pct" [value]="percentage" [maxFractionDigits]="2" suffix="%" />
+        }
+    </div>
+
+    <div class="cell cell-amount" role="cell">
+        @if (editing) {
+        <span class="edit-label eyebrow" aria-hidden="true">Monto</span>
+        <span class="field-suffix">
+            <span class="text-secondary num" aria-hidden="true">$</span>
+            <input [value]="displayAssignedValue" type="text" inputmode="decimal" data-field="assignedAmount"
+                [style.width]="fieldWidth(displayAssignedValue, 6)" class="field field-compact num text-right principal"
+                [attr.aria-label]="'Monto asignado a ' + categoryName" (input)="onInput($event)"
+                (keydown.enter)="onEditChange()" (keydown.escape)="cancelEdit()" />
+        </span>
+        } @else {
+        <app-animated-number class="amount" [value]="assignedAmount" prefix="$" />
+        }
+    </div>
+
+    <div class="cell cell-toggle">
+        @if (!editing) {
+        <button type="button" class="icon-btn" (click)="actionsOpen = !actionsOpen" [attr.aria-expanded]="actionsOpen"
+            [attr.aria-controls]="'actions-' + id" [attr.aria-label]="'Acciones de ' + categoryName">
+            <app-icon [name]="'three-dots'" />
         </button>
         }
     </div>
+
+    <div class="cell cell-actions" role="cell" [id]="'actions-' + id" [class.open]="actionsOpen || editing">
+        @if (editing) {
+        <button type="button" class="icon-btn edit-btn" (click)="cancelEdit()" animate.enter="anim-pop-in"
+            [attr.aria-label]="'Cancelar edición de ' + categoryName">
+            <span aria-hidden="true" class="cancel-x">×</span><span class="btn-text" aria-hidden="true">Cancelar</span>
+        </button>
+        <button type="button" class="icon-btn icon-btn-accent edit-btn" (click)="onEditChange()" animate.enter="anim-pop-in"
+            [attr.aria-label]="'Guardar cambios de ' + categoryName">
+            <app-icon class="btn-icon" [name]="'check'" /><span class="btn-text" aria-hidden="true">Guardar</span>
+        </button>
+        } @else {
+        <button type="button" class="icon-btn" (click)="lockCategory()" [attr.aria-pressed]="isLocked"
+            [attr.aria-label]="(isLocked ? 'Desbloquear ' : 'Bloquear ') + categoryName">
+            <app-icon [name]="isLocked ? 'lock' : 'unlock'" />
+        </button>
+        <button type="button" class="icon-btn" (click)="onEditChange()" [disabled]="isLocked"
+            [attr.aria-label]="'Editar ' + categoryName">
+            <app-icon [name]="'pencil'" />
+        </button>
+        <button type="button" class="icon-btn icon-btn-danger" (click)="deleteCategory()" [disabled]="isLocked"
+            [attr.aria-label]="'Eliminar ' + categoryName">
+            <app-icon [name]="'trash'" />
+        </button>
+        }
+    </div>
+
+    @if (editing) {
+    <div class="cell-colors">
+        <button type="button" class="color-toggle" (click)="colorsOpen = !colorsOpen" [attr.aria-expanded]="colorsOpen"
+            [attr.aria-controls]="'colors-' + id">
+            <span class="color-dot" [style.background]="rowColor()" aria-hidden="true"></span>
+            Color: {{ colorLabel() }}
+        </button>
+        @if (colorsOpen) {
+        <fieldset class="swatches" [id]="'colors-' + id" animate.enter="anim-rise-in">
+            <legend class="sr-only">Color de {{ categoryName }}</legend>
+            <label class="swatch swatch-auto" title="Automático">
+                <input type="radio" [name]="'color-' + id" [checked]="!editedCategory.color" (change)="pickColor(undefined)"
+                    (keydown.enter)="onEditChange()" (keydown.escape)="cancelEdit()" />
+                <span class="sr-only">Automático</span>
+            </label>
+            @for (option of colorOptions; track option.value) {
+            <label class="swatch" [style.--swatch]="'var(--series-' + option.value + ')'" [title]="option.label">
+                <input type="radio" [name]="'color-' + id" [checked]="editedCategory.color === option.value"
+                    (change)="pickColor(option.value)" (keydown.enter)="onEditChange()" (keydown.escape)="cancelEdit()" />
+                <span class="sr-only">{{ option.label }}</span>
+            </label>
+            }
+        </fieldset>
+        }
+    </div>
+    }
+</div>
 </div>

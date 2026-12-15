@@ -5,10 +5,11 @@ import { Component, Input } from '@angular/core';
   imports: [],
   templateUrl: './icon.html',
   styleUrl: './icon.css',
+  host: { 'aria-hidden': 'true' },
 })
 export class Icon {
   constructor() {}
-  @Input() name!: 'personal' | 'unlock' | 'house' | 'health' | 'heart' | 'savings' | 'pencil-square' | 'lock' | 'arrow-up-circle' | 'arrow-down-circle' | 'plus' | 'shopping-cart' | 'food' | 'transport' | 'entertainment' | 'pencil' | 'trash';
+  @Input() name!: 'personal' | 'unlock' | 'house' | 'health' | 'heart' | 'savings' | 'pencil-square' | 'lock' | 'arrow-up-circle' | 'arrow-down-circle' | 'plus' | 'shopping-cart' | 'food' | 'transport' | 'entertainment' | 'pencil' | 'trash' | 'check' | 'three-dots' | 'sign-out';
   @Input() size: string = 'xxs';
   get sizeClasses(): string {
     return this.sizeClassesBuffer[this.size as keyof typeof this.sizeClassesBuffer] ?? this.sizeClassesBuffer['base'];

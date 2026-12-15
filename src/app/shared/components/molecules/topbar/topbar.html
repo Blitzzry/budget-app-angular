@@ -1,25 +1,25 @@
-@if (isUserLogged) {
-<div class="w-full card px-5 md:px-8 flex items-center justify-between">
-    <h1 class="logo"> Getter </h1>
-    @if (budgetService.windowWidth() <= 768){ <div>
-        <button (click)="signOutClick.emit()" class="login-btn">Cerrar sesión</button>
-</div>
-} @else {
-<div class="flex items-center gap-4">
-    <span class="principal">{{ userName }}</span>
-    <button (click)="signOutClick.emit()" class="login-btn">Cerrar sesión</button>
-</div>
-}
-</div>
-} @else {
-<div class="w-full card px-5 md:px-8 flex items-center justify-between">
-    <h1 class="logo"> Getter </h1>
-    <div class="mobile">
-        <button (click)="loginClick.emit()" class="login-btn">Inicia sesión</button>
+<header class="topbar card">
+    <app-brand />
+
+    @if (isUserLogged) {
+    <div class="actions">
+        <div class="account" [title]="displayName">
+            <span class="avatar" aria-hidden="true">{{ initial }}</span>
+            <span class="account-text">
+                <span class="account-name">{{ displayName }}</span>
+                <span class="account-sub">Sesión iniciada</span>
+            </span>
+        </div>
+        <button type="button" (click)="signOutClick.emit()" class="btn-ghost" aria-label="Cerrar sesión">
+            <app-icon name="sign-out" size="xxs" />
+            <span class="label-desktop">Cerrar sesión</span>
+        </button>
     </div>
-    <div class="desktop flex items-center gap-4">
-        <button (click)="loginClick.emit()" class="login-btn">Inicia sesión</button>
-        <button (click)="signUpClick.emit()" class="register-btn">Regístrate</button>
+    } @else {
+    <div class="actions">
+        <span class="guest-chip"><span class="dot" aria-hidden="true"></span>Modo invitado</span>
+        <button type="button" (click)="loginClick.emit()" class="btn-ghost">Inicia sesión</button>
+        <button type="button" (click)="signUpClick.emit()" class="btn-primary btn-compact">Regístrate</button>
     </div>
-</div>
-}
+    }
+</header>

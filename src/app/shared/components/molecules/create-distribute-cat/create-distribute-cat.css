@@ -1,0 +1,77 @@
+:host {
+    display: block;
+}
+
+.new-card {
+    padding: 20px;
+    container-type: inline-size;
+}
+
+.new-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.new-free {
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.new-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+    gap: 12px;
+    align-items: end;
+}
+
+.new-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.add-btn {
+    grid-column: 1 / -1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 42px;
+    font-family: var(--font-numeric);
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--accent);
+    border-color: rgba(212, 175, 122, 0.35);
+}
+
+.add-btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.error {
+    color: var(--critical);
+    min-height: 1.25rem;
+    margin-top: 6px;
+}
+
+.error:empty {
+    min-height: 0;
+    margin-top: 0;
+}
+
+/* Mide su propia tarjeta, no la ventana: cabe igual en la columna lateral o a lo ancho. */
+@container (min-width: 34rem) {
+    .new-fields {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    }
+
+    .add-btn {
+        grid-column: auto;
+        padding: 0 20px;
+    }
+}

@@ -1,41 +1,60 @@
-@if (authService.userIsLoggedIn()){
-<h1>Te registraste correctamente
-    <a href="#" routerLink="/" class="sign-up-btn hover:underline">Casa</a>
-</h1>
-} @else {
-<div class="auth-card flex items-center justify-center flex-col gap-2 mt-6">
-    <h1 class="text-3xl my-4 main-title font-semibold text-gray-800">Getter</h1>
-    <span class="text-2xl font-bold text-white">Crea una cuenta</span>
-    <span class="text-sm secundary mb-3">Registrate y comienza a gestionar tu presupuesto</span>
+<a routerLink="/" class="back-link"><span aria-hidden="true">←</span> Volver al presupuesto</a>
 
-    <form (ngSubmit)="signUp(email, password, confirmPassword, name, terms)" class="flex flex-col w-full gap-1.5">
-        <span class="text-sm text-white">Nombre de usuario</span>
-        <input class="auth-input" type="text" placeholder="Pepito Perez" [(ngModel)]="name" name="name" autocomplete="name" />
-        <span class="text-sm text-white">Correo electrónico</span>
-        <input class="auth-input" type="email" placeholder="tucorreo@email.com" name="email" [(ngModel)]="email"
-            autocomplete="email" />
-        <span class="text-sm text-white">Contraseña</span>
-        <input class="auth-input" type="password" placeholder="....." name="password" [(ngModel)]="password"
-            autocomplete="new-password" />
-        <span class="text-sm text-white">Confirmar contraseña</span>
-        <input class="auth-input" type="password" placeholder="...." name="confirmPassword" [(ngModel)]="confirmPassword"
-            autocomplete="new-password" />
-        @if (passwInc) {
-        <span class="error">Las contraseñas no coinciden!</span>
-        }
-        <!-- <div class="flex my-4 w-auto">
-            <label class="text-sm self-start" style="color:#5C554C;">
-                <input class="mr-2" [(ngModel)]="terms" type="checkbox"
-                    style="width:14px;height:14px;accent-color:#C4A86A;" />
-                Acepto los <a href="#" routerLink="" class="sign-up-btn hover:underline">términos</a> y <a href="#"
-                    routerLink="" class="sign-up-btn hover:underline">condiciones</a>
-            </label>
-        </div> -->
-        <button type="submit" class="log-in-btn my-2">Registrarme!</button>
-    </form>
-    <div class="flex flex-col gap-2 items-center w-full">
-        <span class="text-sm mt-1 mb-2 secundary">Ya eres usuario?
-            <a href="#" routerLink="/logIn" class="sign-up-btn hover:underline">Inicia sesión</a></span>
+<main class="auth-card card">
+    @if (authService.userIsLoggedIn()) {
+    <div class="auth-head">
+        <app-brand size="lg" />
+        <h1 class="auth-title">Ya tienes la sesión iniciada</h1>
+        <p class="auth-sub">Tus categorías y presets se guardan en tu cuenta.</p>
     </div>
-</div>
-}
+    <a routerLink="/" class="btn-primary submit link-btn">Ir a mi presupuesto</a>
+    } @else {
+    <div class="auth-head">
+        <app-brand size="lg" />
+        <h1 class="auth-title">Crea una cuenta</h1>
+        <p class="auth-sub">Regístrate para guardar tu presupuesto y usarlo en cualquier dispositivo.</p>
+    </div>
+
+    <form class="auth-form" (ngSubmit)="signUp()" novalidate>
+        <div class="auth-field">
+            <label for="signup-name">Nombre</label>
+            <input #nameInput id="signup-name" class="auth-input" type="text" name="name" [(ngModel)]="name"
+                (ngModelChange)="clearError()" autocomplete="name" maxlength="40" placeholder="Ej. Ana Gómez…"
+                [attr.aria-invalid]="error()?.field === 'name' ? true : null" aria-describedby="signup-name-error" />
+            <p id="signup-name-error" class="error" role="alert">{{ errorFor('name') }}</p>
+        </div>
+        <div class="auth-field">
+            <label for="signup-email">Correo electrónico</label>
+            <input #emailInput id="signup-email" class="auth-input" type="email" inputmode="email" name="email"
+                [(ngModel)]="email" (ngModelChange)="clearError()" autocomplete="email" spellcheck="false"
+                autocapitalize="off" placeholder="Ej. ana@correo.com…"
+                [attr.aria-invalid]="error()?.field === 'email' ? true : null" aria-describedby="signup-email-error" />
+            <p id="signup-email-error" class="error" role="alert">{{ errorFor('email') }}</p>
+        </div>
+        <div class="auth-field">
+            <label for="signup-password">Contraseña</label>
+            <input #passwordInput id="signup-password" class="auth-input" type="password" name="password"
+                [(ngModel)]="password" (ngModelChange)="clearError()" autocomplete="new-password"
+                [attr.aria-invalid]="error()?.field === 'password' ? true : null"
+                aria-describedby="signup-password-hint signup-password-error" />
+            <p id="signup-password-hint" class="hint">Mínimo {{ minPassword }} caracteres.</p>
+            <p id="signup-password-error" class="error" role="alert">{{ errorFor('password') }}</p>
+        </div>
+        <div class="auth-field">
+            <label for="signup-confirm">Confirmar contraseña</label>
+            <input #confirmInput id="signup-confirm" class="auth-input" type="password" name="confirmPassword"
+                [(ngModel)]="confirmPassword" (ngModelChange)="clearError()" autocomplete="new-password"
+                [attr.aria-invalid]="error()?.field === 'confirm' ? true : null" aria-describedby="signup-confirm-error" />
+            <p id="signup-confirm-error" class="error" role="alert">{{ errorFor('confirm') }}</p>
+        </div>
+
+        <p class="error" [class.form-error]="errorFor('form')" role="alert">{{ errorFor('form') }}</p>
+
+        <button type="submit" class="btn-primary submit" [attr.aria-busy]="loading()" [disabled]="loading()">
+            {{ loading() ? 'Creando cuenta…' : 'Crear cuenta' }}
+        </button>
+    </form>
+
+    <p class="auth-foot">¿Ya tienes cuenta? <a routerLink="/logIn" class="text-link">Inicia sesión</a></p>
+    }
+</main>

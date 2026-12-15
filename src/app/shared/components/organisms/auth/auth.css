@@ -1,0 +1,183 @@
+/* Estilos compartidos por "Inicia sesión" y "Crea una cuenta". */
+:host {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 16px 32px;
+}
+
+.back-link {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 4px;
+    font-family: var(--font-numeric);
+    font-size: 14px;
+    color: var(--text-secondary);
+    border-radius: 8px;
+    transition: color var(--dur-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .back-link:hover { color: var(--text-primary); }
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 28px 20px;
+}
+
+.auth-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.auth-head app-brand {
+    margin-bottom: 6px;
+}
+
+.auth-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-wrap: balance;
+}
+
+.auth-sub {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.auth-field label {
+    font-family: var(--font-numeric);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.auth-input {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-raised);
+    color: var(--text-primary);
+    font-family: var(--font-numeric);
+    font-size: 16px; /* 16px: iOS no hace zoom al enfocar */
+    transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.auth-input::placeholder {
+    color: var(--text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .auth-input:hover { border-color: rgb(71, 85, 105); }
+}
+
+/* Reemplaza el contorno por defecto: borde dorado + halo, visible también con teclado. */
+.auth-input:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(212, 175, 122, 0.2);
+}
+
+.auth-input[aria-invalid="true"] {
+    border-color: var(--critical);
+}
+
+.hint,
+.error {
+    font-family: var(--font-numeric);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.hint { color: var(--text-secondary); }
+.error { color: var(--critical); }
+
+.form-error {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    background: rgba(248, 113, 113, 0.08);
+}
+
+.submit {
+    width: 100%;
+    height: 48px;
+    margin-top: 4px;
+    font-size: 15px;
+}
+
+.submit[aria-busy="true"] {
+    opacity: 0.75;
+    cursor: progress;
+}
+
+.auth-foot {
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.text-link {
+    color: var(--accent);
+    font-weight: 600;
+    text-underline-offset: 3px;
+    border-radius: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .text-link:hover { text-decoration: underline; }
+}
+
+@media (min-width: 640px) {
+    :host { padding-top: 8vh; }
+    .back-link { align-self: center; width: 100%; max-width: 420px; }
+    .auth-card { padding: 36px 32px; border-radius: 16px; }
+}
+
+/* La región del error existe siempre (para que se anuncie), pero vacía no ocupa espacio. */
+.auth-form > .error:empty {
+    margin-top: -16px;
+}
+
+/* Mensaje de error de un campo: sin espacio cuando está vacío. */
+.auth-field > .error:empty {
+    display: block;
+    height: 0;
+    margin-top: -6px;
+}
+
+.link-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+}
