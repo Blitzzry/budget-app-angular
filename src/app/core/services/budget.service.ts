@@ -1,5 +1,6 @@
 import { computed, effect, Injectable, signal, untracked } from '@angular/core';
 import { CategoryInterface, presetCategoryInterface } from '../models/category.model';
+import type { PlanCategory } from '../models/budget-plan';
 import { AuthService } from './auth.service';
 import { CategoriesRepository } from './categories-repository.service';
 import { debounceTime, fromEvent } from 'rxjs';
@@ -105,7 +106,7 @@ export class BudgetService {
   private readonly seeding = new Map<string, Promise<CategoryInterface[]>>()
   /** Mensaje cuando el servidor rechaza un cambio (se vuelve a cargar lo guardado). */
   readonly syncError = signal<string | null>(null)
-  /** Hay una escritura en curso que cambia toda la lista (preset). */
+  /** Hay una escritura en curso que cambia toda la lista (preset o importación). */
   readonly busy = signal(false)
 
   windowWidth = signal<number>(window.innerWidth);
@@ -465,20 +466,31 @@ export class BudgetService {
     this.writeStorage(userMetaKey(userId), { ...meta, pendingDeletes: meta.pendingDeletes.filter(item => item !== id) })
   }
 
-  /**
-   * Reemplaza todas las categorías (usar un preset o deshacerlo). Con sesión,
-   * primero crea las nuevas y solo entonces borra las anteriores: si algo falla
-   * a mitad, no se pierde nada.
-   */
-  async replaceCategories(next: CategoryInterface[], autoColors: Record<string, number> = {}): Promise<void> {
+  importPlan(plan: PlanCategory[]) {
+    const current = this.categories()
+    const drafts: CategoryDraft[] = plan.map(({ name, percentage }) => ({
+      name, percentage, isLocked: false,
+      iconName: current.find(cat => cat.name === name)?.iconName ?? 'shopping-cart',
+    }))
+    return this.replaceDrafts(drafts, 'No se pudo importar el plan.')
+  }
+
+  replaceCategories(next: CategoryInterface[], autoColors: Record<string, number> = {}) {
     const drafts: CategoryDraft[] = next.map(({ id, assignedAmount, totalAmount, ...cat }) => ({
       ...cat,
       isLocked: cat.isLocked ?? false,
     }))
+    const slots = next.map(cat => autoColors[String(cat.id)])
+    return this.replaceDrafts(drafts, 'No se pudo aplicar el preset.', slots)
+  }
+
+  /** Primero crea las categorías nuevas y solo después borra las anteriores. */
+  private async replaceDrafts(drafts: CategoryDraft[], failure: string, slots: number[] = []): Promise<boolean> {
+    if (this.loading() || this.busy()) return false
     const previous = this.categories()
     // Al deshacer, cada categoría recupera también su color automático.
     const keepColors = (ids: (string | number)[]) => ids.forEach((id, i) => {
-      const slot = autoColors[String(next[i].id)]
+      const slot = slots[i]
       if (slot !== undefined) this.colorSlots.set(String(id), slot)
     })
     if (!this.remoteUserId) {
@@ -486,17 +498,24 @@ export class BudgetService {
       keepColors(local.map(cat => cat.id))
       this.markAnimatedChange()
       this.categories.set(this.withAmounts(local))
-      return
+      return true
     }
+    const token = this.loadToken
     this.busy.set(true)
+    this.syncError.set(null)
     try {
       const created = await this.catsRep.createMany(drafts)
+      if (token !== this.loadToken) return false
+      if (created.length !== drafts.length) throw new Error('Faltan categorías en la respuesta del servidor.')
       await this.catsRep.deleteMany(previous.map(cat => cat.id).filter((id): id is string => this.isRemote(id)))
+      if (token !== this.loadToken) return false
       keepColors(created.map(cat => cat.id))
       this.markAnimatedChange()
       this.categories.set(this.withAmounts(created.map((cat, i) => ({ ...cat, color: drafts[i].color }))))
+      return true
     } catch (error) {
-      this.resync('No se pudo aplicar el preset. Se recargaron tus datos.', error)
+      if (token === this.loadToken) this.resync(`${failure} Se recargaron tus datos.`, error)
+      return false
     } finally {
       this.busy.set(false)
     }

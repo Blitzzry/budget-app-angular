@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BudgetService, MAX_USER_PRESETS } from '../../../../core/services/budget.service';
 import { CategoryInterface, presetCategoryInterface } from '../../../../core/models/category.model';
@@ -35,7 +35,12 @@ export class PresetCard {
   /** Preset cuyo borrado espera confirmación. */
   readonly confirmingId = signal<string | null>(null);
   /** Último preset aplicado, con las categorías de antes para poder deshacer. */
-  readonly lastApplied = signal<{ name: string; previous: CategoryInterface[]; autoColors: Record<string, number> } | null>(null);
+  readonly lastApplied = linkedSignal<CategoryInterface[], {
+    name: string; previous: CategoryInterface[]; autoColors: Record<string, number>
+  } | null>({
+    source: () => this.budgetService.categories(),
+    computation: () => null,
+  });
   private undoTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly presets = computed<PresetView[]>(() => this.budgetService.userPresets().map(preset => {
@@ -58,7 +63,7 @@ export class PresetCard {
     if (view.inUse || this.budgetService.busy()) return;
     const previous = this.budgetService.categories();
     const autoColors = { ...this.budgetService.autoColorSlots() };
-    await this.budgetService.replaceCategories(view.preset.categories);
+    if (!await this.budgetService.replaceCategories(view.preset.categories)) return;
     this.lastApplied.set({ name: view.preset.preset_name, previous, autoColors });
     clearTimeout(this.undoTimer);
     this.undoTimer = setTimeout(() => this.lastApplied.set(null), UNDO_MS);

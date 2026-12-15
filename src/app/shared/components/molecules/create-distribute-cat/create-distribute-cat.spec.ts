@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CreateDistributeCat, MAX_CATEGORIES } from './create-distribute-cat';
+import { CreateDistributeCat } from './create-distribute-cat';
+import { MAX_CATEGORIES } from '../../../../core/models/budget-plan';
 import { BudgetService } from '../../../../core/services/budget.service';
 import { provideFakeBackend, settle } from '../../../../../testing/fakes';
 

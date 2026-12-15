@@ -3,6 +3,7 @@
         <h2 id="categories-title" class="principal text-lg">Mis categorías</h2>
         <span class="count num" aria-label="{{ budgetService.categories().length }} categorías">
             {{ budgetService.categories().length }}</span>
+        <app-category-transfer (imported)="onImported($event)" />
     </div>
 
     @if (budgetService.syncError(); as message) {
@@ -41,11 +42,15 @@
 
 <!-- La región "viva" existe siempre; el aviso entra y sale dentro de ella. -->
 <div class="toast-region" aria-live="polite">
-    @if (pendingDelete(); as pending) {
+    @if (pendingDelete() || pendingImport()) {
     <div class="toast" animate.leave="toast-leave" (mouseenter)="pauseUndo()" (mouseleave)="resumeUndo()"
         (focusin)="pauseOnKeyboardFocus($event)" (focusout)="resumeUndo()">
+        @if (pendingDelete(); as pending) {
         <span class="toast-text">Eliminaste <strong>{{ pending.category.name }}</strong></span>
-        <button type="button" class="undo-btn" (click)="undoDelete()">Deshacer</button>
+        } @else {
+        <span class="toast-text">Importaste el plan de presupuesto.</span>
+        }
+        <button type="button" class="undo-btn" (click)="undo()">Deshacer</button>
         <button type="button" class="toast-close" (click)="dismissUndo()" aria-label="Cerrar aviso">×</button>
     </div>
     }

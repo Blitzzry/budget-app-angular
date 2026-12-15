@@ -17,6 +17,8 @@ Producción: <https://getter-kappa.vercel.app>
   entre las categorías **no bloqueadas**.
 - **Presets**: un preset de ejemplo más hasta 6 propios. Aplicar uno reemplaza las
   categorías y se puede deshacer durante 8 s.
+- **Importar y exportar categorías en JSON** con vista previa, opción de deshacer
+  y un prompt para pedirle a una IA un presupuesto personalizado.
 - **Cuentas** con Supabase Auth (registro e inicio de sesión con correo).
 - **Responsive** (móvil, tablet, escritorio), accesible con teclado y lector de
   pantalla, y con animaciones que respetan `prefers-reduced-motion`.
@@ -48,6 +50,32 @@ La app queda en `http://localhost:4200/`. Para usar otro puerto:
 ```bash
 npx ng serve --port 4317
 ```
+
+### Compartir un presupuesto
+
+En **Mis categorías**, abre **Importar / Exportar** (**JSON** en móvil).
+**Exportar JSON** descarga `presupuesto.json` con los nombres y porcentajes del
+reparto actual. El balance, los montos, los bloqueos, los colores y los datos
+de la cuenta quedan fuera del archivo.
+
+```json
+{
+  "categories": [
+    { "name": "Hogar", "percentage": 60 },
+    { "name": "Ahorro", "percentage": 40 }
+  ]
+}
+```
+
+Para crear un plan personalizado, pulsa **Copiar prompt** y pégalo en la IA
+que elijas. Getter no envía información a la IA. Adjunta el archivo `.json`
+(hasta 64 KB) o pega el JSON y revisa la vista previa. Se admiten de 1 a 14
+categorías con nombre y porcentaje numérico entre 0 y 100. La suma puede ser
+menor del 100 % para dejar parte del balance disponible.
+
+**Importar** reemplaza todas las categorías, incluidas las bloqueadas, y
+recalcula los montos con el balance actual. Puedes usar **Deshacer** durante
+8 segundos, antes de hacer otro cambio.
 
 ### Scripts
 
@@ -152,7 +180,7 @@ Rutas: `/` (tablero), `/logIn` y `/signUp`.
 npm run test:ci
 ```
 
-Hay **134 pruebas** en 15 archivos `*.spec.ts`, junto a cada servicio y componente.
+Las pruebas están en archivos `*.spec.ts`, junto a cada servicio y componente.
 Ninguna habla con Supabase:
 
 - `src/testing/fakes.ts` reemplaza `AuthService` y `CategoriesRepository` por versiones
@@ -168,6 +196,7 @@ Qué cubren:
 | Archivo | Cubre |
 | --- | --- |
 | `budget.service.spec.ts` | Carga de invitado y usuario, persistencia, repartir, colores, deshacer, borrados pendientes, presets y errores del servidor |
+| `budget-plan.spec.ts` y `category-transfer.spec.ts` | Formato JSON, prompt, validación de archivos, vista previa, guardado y recuperación del plan anterior |
 | `categories-repository.service.spec.ts` | Conversión fila ↔ modelo, inserción en bloque, `update` sin fila, borrado con `in` |
 | `auth.service.spec.ts` | Sesión inicial, `ready`, refresco del token, login, registro y cierre de sesión |
 | Componentes | Edición y validaciones, topes de porcentaje, deshacer con temporizador, presets, barra de reparto, accesibilidad básica (etiquetas, `aria-*`) |

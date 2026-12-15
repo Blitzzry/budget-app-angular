@@ -1,10 +1,9 @@
 import { Component, computed, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { BudgetService } from '../../../../core/services/budget.service';
+import { MAX_CATEGORIES } from '../../../../core/models/budget-plan';
 import { Icon } from '../../atoms/icon/icon';
 import { FormsModule } from '@angular/forms';
-
-export const MAX_CATEGORIES = 14;
 
 @Component({
   selector: 'app-create-distribute-cat',

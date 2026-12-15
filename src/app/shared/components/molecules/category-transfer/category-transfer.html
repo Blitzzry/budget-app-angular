@@ -1,0 +1,91 @@
+<button type="button" class="transfer-btn accent-btn" aria-haspopup="dialog"
+    aria-label="Importar o exportar categorías en JSON" [disabled]="disabled()" (click)="open()">
+    <app-icon name="arrow-down-up" />
+    <span class="hidden min-[480px]:inline">Importar / Exportar</span>
+    <span class="min-[480px]:hidden">JSON</span>
+</button>
+
+<dialog #dialog aria-labelledby="transfer-title" class="card principal"
+    (cancel)="importing() && $event.preventDefault()" (close)="setMode(false)">
+    <header class="line">
+        <h2 id="transfer-title" class="text-xl">Categorías en JSON</h2>
+        <button type="button" class="close-btn" aria-label="Cerrar" [disabled]="importing()" (click)="dialog.close()">×</button>
+    </header>
+
+    <div class="body">
+        @if (!preview()?.categories) {
+        <section class="prompt">
+            <div class="line">
+                <h3 class="flex items-center gap-2"><app-icon name="stars" class="main-title" /> Plan con IA</h3>
+                <button type="button" class="accent-btn" (click)="copyPrompt(content)" aria-live="polite">
+                    <app-icon [name]="copyState() === 'copied' ? 'check' : 'copy'" />
+                    {{ copyState() === 'copied' ? 'Copiado' : 'Copiar prompt' }}
+                </button>
+            </div>
+            <div #content class="prompt-text">
+                <p>{{ prompt }}</p>
+                <code>{{ example }}</code>
+            </div>
+            @if (copyState() === 'manual') {
+                <p class="eyebrow" role="status">Copia el texto seleccionado y pégalo en tu IA.</p>
+            }
+        </section>
+        }
+
+        <section>
+            <div class="line">
+                <h3>Importar plan</h3>
+                <button type="button" class="mode-btn" (click)="setMode(!pasteMode())" [disabled]="reading() || importing()">
+                    {{ pasteMode() ? 'Adjuntar archivo' : 'Pegar JSON' }}
+                </button>
+            </div>
+            @if (pasteMode()) {
+                <textarea #source class="field" aria-label="Contenido JSON" spellcheck="false" rows="4"
+                    placeholder="Pega aquí el JSON de tu presupuesto" [disabled]="importing()"
+                    (input)="text.set(source.value); error.set('')"></textarea>
+            } @else {
+                <label class="attachment">
+                    <app-icon name="upload" class="main-title" />
+                    <span>{{ reading() ? 'Leyendo…' : file()?.name || 'Adjuntar archivo JSON' }}</span>
+                    <span class="text-secondary text-xs">{{ file() ? 'Elegir otro archivo' : 'o arrástralo aquí · Hasta 64 KB' }}</span>
+                    <input #attachment type="file" accept=".json,application/json" aria-label="Adjuntar archivo JSON"
+                        [disabled]="importing()" (change)="attach(attachment)" />
+                </label>
+            }
+
+            @if (error() || preview()?.error; as message) {
+                <p class="expenses text-sm" role="alert">{{ message }}</p>
+            }
+            @if (preview()?.categories; as categories) {
+                <div class="preview" animate.enter="anim-rise-in">
+                    <div class="line" role="status">
+                        <h4>Vista previa</h4>
+                        <span class="num main-title">{{ preview()?.total | number:'1.0-2' }}% asignado</span>
+                    </div>
+                    <ul>
+                        @for (row of categories; track $index) {
+                            <li class="line"><span>{{ row.name }}</span><span class="num">{{ row.percentage | number:'1.0-2' }}%</span></li>
+                        }
+                    </ul>
+                </div>
+            }
+        </section>
+    </div>
+
+    <footer>
+        @if (preview()?.categories) {
+            <p id="replace-notice" class="text-sm mb-3">Al importar, reemplazarás todas las categorías, incluso las bloqueadas. Tu balance se conserva.</p>
+        }
+        <div class="line">
+            <button type="button" class="export-btn" (click)="exportPlan()"
+                [disabled]="disabled() || !budget.categories().length">
+                <app-icon name="download" /> Exportar JSON
+            </button>
+            <button type="button" class="btn-primary" (click)="confirm()"
+                [attr.aria-describedby]="preview()?.categories ? 'replace-notice' : null"
+                [disabled]="!preview()?.categories || disabled() || importing()">
+                {{ importing() ? 'Importando…' : 'Importar' }}
+            </button>
+        </div>
+    </footer>
+</dialog>

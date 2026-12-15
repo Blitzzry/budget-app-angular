@@ -1,11 +1,12 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, effect, inject, signal, untracked } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { Category } from '../../molecules/category/category';
+import { CategoryTransfer, PreviousBudget } from '../../molecules/category-transfer/category-transfer';
 import { BudgetService } from '../../../../core/services/budget.service';
 import { CategoryInterface } from '../../../../core/models/category.model';
-import { FormsModule } from '@angular/forms';
 
 /** Tiempo para deshacer un borrado antes de confirmarlo en el servidor. */
 const UNDO_MS = 5000;
+const IMPORT_UNDO_MS = 8000;
 /** Escalonado entre filas que entran a la vez (preset); tope para no pasar de ~300 ms. */
 const STAGGER_MS = 40;
 const STAGGER_MAX_MS = 200;
@@ -17,7 +18,7 @@ interface PendingDelete {
 
 @Component({
   selector: 'app-category-card',
-  imports: [Category, FormsModule],
+  imports: [Category, CategoryTransfer],
   templateUrl: './category-card.html',
   styleUrl: './category-card.css',
 })
@@ -39,7 +40,7 @@ export class CategoryCard implements AfterViewInit {
         this.enterDelays = delays;
       });
     });
-    inject(DestroyRef).onDestroy(() => this.commitPendingDelete());
+    inject(DestroyRef).onDestroy(() => this.dismissUndo());
   }
 
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
@@ -49,6 +50,11 @@ export class CategoryCard implements AfterViewInit {
   readonly rowsReady = signal(false);
 
   readonly pendingDelete = signal<PendingDelete | null>(null);
+  // Un cambio posterior (incluso de sesión) invalida el reparto que se podía recuperar.
+  readonly pendingImport = linkedSignal<CategoryInterface[], PreviousBudget | null>({
+    source: () => this.budgetService.categories(),
+    computation: () => null,
+  });
   private undoTimer: ReturnType<typeof setTimeout> | undefined;
 
   ngAfterViewInit() {
@@ -74,18 +80,34 @@ export class CategoryCard implements AfterViewInit {
    * al volver a abrir la app (la categoría no reaparece).
    */
   removeCategory(categoryId: string | number) {
-    this.commitPendingDelete();
+    this.dismissUndo();
     const cats = this.budgetService.categories();
     const index = cats.findIndex(cat => cat.id === categoryId);
     if (index === -1) return;
     this.pendingDelete.set({ category: cats[index], index });
     this.budgetService.removeLocally(categoryId);
+    this.showUndo();
+  }
+
+  onImported(previous: PreviousBudget) {
+    this.dismissUndo();
+    this.pendingImport.set(previous);
+    this.showUndo();
+  }
+
+  private showUndo() {
     this.startUndoTimer();
-    // El botón borrado desaparece: el foco pasa a "Deshacer".
     setTimeout(() => this.host.nativeElement.querySelector<HTMLButtonElement>('.undo-btn')?.focus());
   }
 
-  undoDelete() {
+  async undo() {
+    const previous = this.pendingImport();
+    if (previous) {
+      this.dismissUndo();
+      await this.budgetService.replaceCategories(previous.categories, previous.autoColors);
+      this.host.nativeElement.querySelector<HTMLButtonElement>('.transfer-btn')?.focus();
+      return;
+    }
     const pending = this.pendingDelete();
     if (!pending) return;
     clearTimeout(this.undoTimer);
@@ -93,10 +115,6 @@ export class CategoryCard implements AfterViewInit {
     this.budgetService.restore(pending.category, pending.index);
     setTimeout(() => this.host.nativeElement
       .querySelector<HTMLButtonElement>(`[aria-label="Editar ${CSS.escape(pending.category.name)}"]`)?.focus());
-  }
-
-  dismissUndo() {
-    this.commitPendingDelete();
   }
 
   /** Pausa la cuenta atrás mientras el aviso tiene el puntero o el foco. */
@@ -113,16 +131,17 @@ export class CategoryCard implements AfterViewInit {
   }
 
   resumeUndo() {
-    if (this.pendingDelete()) this.startUndoTimer();
+    if (this.pendingDelete() || this.pendingImport()) this.startUndoTimer();
   }
 
   private startUndoTimer() {
     clearTimeout(this.undoTimer);
-    this.undoTimer = setTimeout(() => this.commitPendingDelete(), UNDO_MS);
+    this.undoTimer = setTimeout(() => this.dismissUndo(), this.pendingImport() ? IMPORT_UNDO_MS : UNDO_MS);
   }
 
-  private commitPendingDelete() {
+  dismissUndo() {
     clearTimeout(this.undoTimer);
+    this.pendingImport.set(null);
     const pending = this.pendingDelete();
     if (!pending) return;
     this.pendingDelete.set(null);
