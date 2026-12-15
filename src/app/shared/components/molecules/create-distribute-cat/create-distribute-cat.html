@@ -1,15 +1,32 @@
-<div class="card flex flex-col w-full h-full p-4 items-center space-between gap-4 md:gap-1 justify-between">
-    <div class="flex flex-col gap-2 w-full">
-        <input [(ngModel)]="newCategory.name" placeholder="Nombre" class="principal" />
-        <input [(ngModel)]="newCategory.percentage" type=number placeholder="Porcentaje" class="principal" />
+<section class="card new-card" aria-labelledby="new-category-title">
+    <div class="new-head">
+        <h2 id="new-category-title" class="principal text-lg">Nueva categoría</h2>
+        <span class="num text-secondary new-free">Libre: {{ freePct() | number:'1.0-2' }}%</span>
     </div>
-    <div class="flex flex-col w-full gap-3">
-        @if (budgetService.categories().length <= 13){
-            <button (click)="addCategory()" class="text-btn w-full">
+    @if (budgetService.categories().length < maxCategories) {
+    <form class="new-form" (ngSubmit)="addCategory()" novalidate>
+        <div class="new-fields">
+            <div class="new-field new-field-name">
+                <label for="new-category-name" class="eyebrow">Nombre</label>
+                <input id="new-category-name" name="name" [(ngModel)]="name" (ngModelChange)="clearError()"
+                    placeholder="Ej. Mascotas…" class="principal field" autocomplete="off" maxlength="40"
+                    [attr.aria-invalid]="error() ? true : null" aria-describedby="new-category-error" />
+            </div>
+            <div class="new-field new-field-pct">
+                <label for="new-category-percentage" class="eyebrow">Porcentaje</label>
+                <input id="new-category-percentage" name="percentage" [(ngModel)]="percentage"
+                    (ngModelChange)="clearError()" type="number" inputmode="decimal" min="0" max="100" step="any"
+                    [placeholder]="(freePct() | number:'1.0-2') + '%'" class="principal field num"
+                    aria-describedby="new-category-error" />
+            </div>
+            <button type="submit" class="add-btn" [disabled]="disabled()" [attr.aria-busy]="saving()">
                 <app-icon name="plus" [size]="'xxs'"></app-icon>
-                Agregar categoria
+                {{ saving() ? 'Agregando…' : 'Agregar' }}
             </button>
-        }
-        <button (click)="budgetService.distributePercentage()" class="w-full">Distribuir Porcentaje</button>
-    </div>
-</div>
+        </div>
+        <p id="new-category-error" class="error text-sm" role="alert">{{ error() }}</p>
+    </form>
+    } @else {
+    <p class="limit text-secondary text-sm" role="status">Llegaste al máximo de {{ maxCategories }} categorías.</p>
+    }
+</section>

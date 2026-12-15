@@ -1,17 +1,170 @@
-.input {
-    background: rgba(17, 24, 39, 0.7);
-    backdrop-filter: blur(12px);
-    border-color: rgb(38, 45, 61);
+:host {
+    display: flex;
+    flex-direction: column;
 }
 
-.green {
-    color: rgb(74, 222, 128);
+.hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
 }
 
-.red {
-    color: rgb(248, 113, 113);
+.hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
 }
 
-.yellow {
-    color: rgb(212, 175, 122)
+/* Contenedor de consulta: el tamaño del número depende del espacio real que tiene. */
+.balance-col {
+    flex: 1 1 14rem;
+    min-width: 0;
+    container-type: inline-size;
+}
+
+.amount-field {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 4px;
+    border-bottom: 1px solid transparent;
+    transition: border-color 150ms ease-out;
+}
+
+.amount-field:focus-within {
+    border-bottom-color: var(--accent);
+}
+
+.currency {
+    /* Proporcional al número: ~55% de su tamaño. */
+    font-size: clamp(14px, calc((100cqi - 36px) / (var(--chars) * 0.62) * 0.55), 28px);
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.amount-input {
+    min-width: 0;
+    width: 100%;
+    /* Se achica para que el monto completo quepa: ancho disponible (menos el "$")
+       entre el número de caracteres; un dígito de Inter 600 mide ~0,62em. Entre 22 y 52px. */
+    font-size: clamp(22px, calc((100cqi - 36px) / (var(--chars) * 0.62)), 52px);
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+
+/* El subrayado del contenedor ya marca el foco. */
+.amount-input:focus-visible {
+    outline: none;
+}
+
+.status {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-raised);
+    font-family: var(--font-numeric);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--text-primary);
+    /* Cambio de estado legible sin moverse: solo color. */
+    transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: currentColor;
+    transition: background-color var(--dur-fast) ease;
+}
+
+.status[data-state='complete'] .dot { background: var(--good); }
+.status[data-state='pending'] .dot { background: var(--accent); }
+.status[data-state='over'] { border-color: rgba(248, 113, 113, 0.4); }
+.status[data-state='over'] .dot { background: var(--critical); }
+
+/* Barra segmentada fina: 8px, extremos redondeados, 2px de separación, sin texto. */
+.allocation {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-track);
+}
+
+/* Cada parte es una franja completa recortada a su tramo. Repartir, aplicar un
+   preset o guardar una edición mueve los bordes: movimiento en pantalla, ease-in-out. */
+.segment {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 var(--r) 0 var(--l));
+    transition: clip-path var(--dur-morph) var(--ease-in-out);
+}
+
+/* Una categoría nueva crece desde su borde izquierdo. */
+@starting-style {
+    .segment {
+        clip-path: inset(0 calc(100% - var(--s)) 0 var(--s));
+    }
+}
+
+/* Lado a lado si caben; si no, uno debajo del otro (nunca se pisan). */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.stats dd {
+    margin: 0;
+}
+
+.stat-value {
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.stat-value.over {
+    color: var(--critical);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .segment { transition: none; }
+}
+
+.stat-sub {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.hero-action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+@media (min-width: 768px) {
+    .hero {
+        padding: 28px;
+    }
+
 }

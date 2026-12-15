@@ -2,6 +2,93 @@
 
 @import 'tailwindcss';
 
+/* ── Tokens ──────────────────────────────────────────────────────────── */
+:root {
+    color-scheme: dark;
+    --surface-page: rgb(10, 14, 23);
+    --surface-card: rgba(17, 24, 39, 0.7);
+    --surface-raised: rgba(255, 255, 255, 0.03);
+    --surface-track: rgba(255, 255, 255, 0.07);
+    --border: rgb(38, 45, 61);
+    --border-strong: rgb(51, 65, 85);
+
+    --text-primary: rgb(245, 247, 250);
+    --text-secondary: rgb(148, 163, 184);
+
+    --accent: rgb(212, 175, 122);
+    --accent-strong: rgb(198, 158, 90);
+    --on-accent: rgb(17, 24, 39);
+
+    --good: rgb(74, 222, 128);
+    --critical: rgb(248, 113, 113);
+
+    /* Categóricos (paso oscuro), validados contra #111827: CVD ΔE ≥ 10.1, contraste ≥ 3:1.
+       El orden es parte de la validación: no reordenar. */
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+    --series-other: #64748b;
+
+    --font-numeric: 'Inter', system-ui, sans-serif;
+
+    /* Movimiento (curvas de Emil Kowalski). Nada de ease-in en UI. */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --dur-press: 120ms;
+    --dur-fast: 150ms;
+    --dur-base: 200ms;
+    --dur-morph: 300ms;
+
+    /* Columnas de la tabla de categorías: Categoría · Porcentaje · Monto · Acciones.
+       Monto y Acciones toman el ancho de su contenido más largo; el resto se reparte. */
+    --cat-columns: minmax(7rem, 1.4fr) minmax(7rem, 1fr) max-content max-content;
+}
+
+/* Cifras: misma anchura por dígito para que las columnas no "bailen". */
+.num {
+    font-family: var(--font-numeric);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+}
+
+.text-secondary {
+    color: var(--text-secondary);
+}
+
+.eyebrow {
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+}
+
+/* Acción principal: una por zona. */
+.btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: transparent;
+    font-family: var(--font-numeric);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+        background: var(--accent-strong);
+        color: var(--on-accent);
+    }
+}
+
+.btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 html {
   height: 100%;
   background: rgb(10, 14, 23);
@@ -22,20 +109,20 @@ body {
 }
 
 .principal {
-    color: rgb(245, 247, 250)
+    color: var(--text-primary)
 }
 
 .secundary {
     font-size: 15px;
-    color: rgb(148, 163, 184);
+    color: var(--text-secondary);
     line-height: 1.6;
 }
 
 .card {
-    background: rgba(17, 24, 39, 0.7);
+    background: var(--surface-card);
     backdrop-filter: blur(12px);
-    border: 1px solid rgb(38, 45, 61);
-    border-radius: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
 }
 
 button {
@@ -50,22 +137,124 @@ button {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background 0.25s ease,
-        border-color 0.25s ease,
-        color 0.25s ease,
-        transform 0.25s ease,
-        box-shadow 0.25s ease;
+    transition: background-color var(--dur-fast) ease,
+        border-color var(--dur-fast) ease,
+        color var(--dur-fast) ease,
+        box-shadow var(--dur-fast) ease,
+        transform var(--dur-press) var(--ease-out);
 }
 
-button:hover {
-    background: rgba(230, 179, 95, 0.12);
-    border-color: rgba(230, 179, 95, 0.35);
-    color: #E6B35F;
-    transform: translateY(-2px);
-    color: rgb(232, 204, 163);
-    box-shadow: 0 0 12px rgba(230, 179, 95, 0.18),
-        0 4px 20px rgba(230, 179, 95, 0.08);
+/* Sin espera por doble toque (zoom) en móvil. */
+button,
+a,
+input,
+label {
+    touch-action: manipulation;
 }
+
+/* Enlace para saltar al contenido: invisible hasta recibir foco con teclado. */
+.skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 50;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--font-numeric);
+    font-weight: 600;
+    font-size: 14px;
+    transform: translateY(-200%);
+    transition: transform var(--dur-base) var(--ease-out);
+}
+
+.skip-link:focus-visible {
+    transform: none;
+}
+
+/* El destino del salto recibe foco por programa: sin anillo alrededor de todo el panel. */
+#contenido:focus {
+    outline: none;
+}
+
+/* Respuesta al pulsar: el botón "cede" un poco. */
+button:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+/* Solo con mouse: en pantallas táctiles el hover se queda "pegado" tras tocar.
+   Sin elevación: son botones que se usan decenas de veces al día. */
+@media (hover: hover) and (pointer: fine) {
+    button:hover:not(:disabled) {
+        background: rgba(230, 179, 95, 0.12);
+        border-color: rgba(230, 179, 95, 0.35);
+        color: rgb(232, 204, 163);
+    }
+}
+
+/* Foco visible y consistente para teclado. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 2px solid rgb(212, 175, 122);
+    outline-offset: 2px;
+}
+
+/* Campos de formulario reconocibles como campos. */
+.field {
+    background: var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 8px 10px;
+}
+
+.field::placeholder {
+    color: rgb(148, 163, 184);
+}
+
+.field[aria-invalid="true"] {
+    border-color: rgb(248, 113, 113);
+}
+
+/* Objetivos táctiles de al menos 44×44 px. */
+@media (pointer: coarse) {
+    button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+/* ── Entradas y salidas reutilizables (animate.enter / animate.leave) ── */
+@keyframes pop-in {
+    from { opacity: 0; transform: scale(0.9); filter: blur(2px); }
+}
+
+@keyframes rise-in {
+    from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes fade-out {
+    to { opacity: 0; }
+}
+
+@keyframes fade-in {
+    from { opacity: 0; }
+}
+
+.anim-pop-in { animation: pop-in var(--dur-fast) var(--ease-out); }
+.anim-rise-in { animation: rise-in var(--dur-base) var(--ease-out); }
+.anim-fade-out { animation: fade-out var(--dur-fast) var(--ease-out) forwards; }
+
+/* Movimiento reducido: menos y más suave, no cero. Se quitan desplazamientos y
+   escalas; se conservan los fundidos que ayudan a entender el cambio. */
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    button:active:not(:disabled) { transform: none; }
+    .anim-pop-in,
+    .anim-rise-in { animation-name: fade-in; }
+}
+
 
 .expenses {
     color: rgb(248, 113, 113)

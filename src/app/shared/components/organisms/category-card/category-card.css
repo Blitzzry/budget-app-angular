@@ -1,0 +1,186 @@
+.list-card {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+}
+
+.list-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.count {
+    min-width: 28px;
+    padding: 2px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-size: 13px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+/* El encabezado solo tiene sentido cuando las columnas se alinean (escritorio). */
+.col-head {
+    display: none;
+}
+
+.sync-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    border-radius: 12px;
+    background: rgba(248, 113, 113, 0.08);
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.empty {
+    padding: 24px 4px;
+    border-top: 1px solid var(--border);
+}
+
+@media (min-width: 768px) {
+    .list-card {
+        padding: 24px;
+    }
+
+    /* Una sola cuadrícula: encabezado y filas comparten columnas (subgrid). */
+    .cat-table {
+        display: grid;
+        grid-template-columns: var(--cat-columns);
+        column-gap: 16px;
+    }
+
+    .cat-rowgroup,
+    .empty {
+        grid-column: 1 / -1;
+    }
+
+    .cat-rowgroup {
+        display: grid;
+        grid-template-columns: subgrid;
+    }
+
+    .col-head {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: subgrid;
+        padding: 0 8px 10px;
+        font-family: var(--font-numeric);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+    }
+}
+
+/* ── Filas que entran y salen ─────────────────────────────────────────────
+   Entrar: la altura se abre y la fila sube 6px mientras aparece (200 ms).
+   Salir: más rápido que entrar (160 ms); se desvanece y la altura se cierra para
+   que las de abajo suban sin saltos. Es la única animación de altura de la app:
+   no hay equivalente con transform para "hacer sitio" en una lista. */
+@keyframes row-in {
+    from { grid-template-rows: 0fr; opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes row-out {
+    to { grid-template-rows: 0fr; opacity: 0; }
+}
+
+.row-enter {
+    animation: row-in var(--dur-base) var(--ease-out) both;
+    animation-delay: var(--enter-delay, 0ms);
+}
+
+.row-leave {
+    animation: row-out 160ms var(--ease-out) forwards;
+    pointer-events: none;
+}
+
+/* Solo durante la animación se recorta el contenido (fuera de ella, el anillo de foco no se corta). */
+.row-enter ::ng-deep .clip,
+.row-leave ::ng-deep .clip {
+    overflow: hidden;
+}
+
+/* ── Aviso con "Deshacer" ───────────────────────────────────────────────── */
+.toast-region {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 50;
+    width: min(420px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+/* Transiciones, no keyframes: si borras varias seguidas, el aviso se reutiliza
+   y no vuelve a arrancar desde cero. Entra y sale por abajo. */
+.toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 10px 10px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: rgb(23, 31, 49);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    color: var(--text-primary);
+    font-size: 14px;
+    transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+
+@starting-style {
+    .toast {
+        opacity: 0;
+        transform: translateY(100%);
+    }
+}
+
+.toast.toast-leave {
+    opacity: 0;
+    transform: translateY(100%);
+    transition-duration: var(--dur-fast);
+}
+
+.toast-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.undo-btn {
+    flex: none;
+    font-family: var(--font-numeric);
+    font-weight: 600;
+    color: var(--accent);
+    border-color: rgba(212, 175, 122, 0.35);
+}
+
+.toast-close {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 20px;
+    color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @keyframes row-in-reduced { from { opacity: 0; } }
+    .row-enter { animation-name: row-in-reduced; }
+    .row-leave { animation-name: fade-out; }
+    .toast,
+    .toast.toast-leave { transform: none; }
+    @starting-style {
+        .toast { transform: none; }
+    }
+}

@@ -1,10 +1,228 @@
-.preset-category {
-    background: linear-gradient(
-        135deg,
-        rgba(20, 27, 40, 0.95),
-        rgba(13, 18, 30, 0.92)
-    );
-    border: 1px solid rgba(255,255,255,0.06);
-    backdrop-filter: blur(10px);
-    transition: all 0.25s ease;
+:host {
+    display: flex;
+    flex-direction: column;
+}
+
+.preset-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+}
+
+.preset-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.preset-count {
+    font-size: 13px;
+}
+
+.preset-hint {
+    margin-top: -6px;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.preset-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.preset {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-raised);
+    transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+/* El preset que coincide con tus categorías actuales. */
+.preset.in-use {
+    border-color: rgba(212, 175, 122, 0.45);
+    background: rgba(212, 175, 122, 0.05);
+}
+
+.preset-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
+.preset-name {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.chip {
+    flex: none;
+    padding: 2px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-family: var(--font-numeric);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.chip-accent {
+    border-color: rgba(212, 175, 122, 0.45);
+    color: var(--accent);
+}
+
+/* Reparto del preset en un solo tono: la proporción se lee por los cortes (2px);
+   el color queda para los datos reales (balance y filas). */
+.preset-bar {
+    display: flex;
+    gap: 2px;
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-track);
+}
+
+.preset-seg {
+    flex-basis: 0;
+    min-width: 2px;
+    background: rgba(148, 163, 184, 0.45);
+}
+
+.in-use .preset-seg {
+    background: rgba(212, 175, 122, 0.6);
+}
+
+.preset-foot {
+    min-height: 36px; /* no salta al aparecer/desaparecer "Usar" */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.preset-summary {
+    font-size: 13px;
+}
+
+.preset-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.icon-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 10px;
+    color: var(--text-primary);
+}
+
+.text-btn {
+    height: 36px;
+    font-family: var(--font-numeric);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.use-btn {
+    min-width: 4.5rem;
+    color: var(--accent);
+    border-color: rgba(212, 175, 122, 0.35);
+}
+
+.use-btn:disabled {
+    opacity: 0.5;
+    cursor: progress;
+}
+
+.confirm-delete {
+    color: var(--critical);
+    border-color: rgba(248, 113, 113, 0.4);
+}
+
+.preset-status:empty {
+    display: none;
+}
+
+.applied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 10px;
+    background: var(--surface-raised);
+    font-size: 14px;
+}
+
+.undo-btn {
+    flex: none;
+    font-family: var(--font-numeric);
+    font-weight: 600;
+    color: var(--accent);
+    border-color: rgba(212, 175, 122, 0.35);
+}
+
+.save-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.save-row {
+    display: flex;
+    gap: 8px;
+}
+
+.save-row .field {
+    flex: 1;
+    min-width: 0;
+}
+
+.save-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-numeric);
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--accent);
+    border-color: rgba(212, 175, 122, 0.35);
+}
+
+.save-limit {
+    margin-top: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .preset:not(.in-use):hover {
+        border-color: var(--border-strong);
+    }
+
+    .icon-btn:hover {
+        color: var(--critical);
+        border-color: rgba(248, 113, 113, 0.4);
+        background: rgba(248, 113, 113, 0.08);
+        box-shadow: none;
+    }
 }

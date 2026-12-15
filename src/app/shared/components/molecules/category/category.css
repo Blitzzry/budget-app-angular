@@ -1,38 +1,301 @@
-.icon {
-  color: rgb(74, 222, 128)
-}
-
-.input {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: #9CA3AF;
-  padding: 4px 6px;
-  border-radius: 6px;
-  min-width: 10px;
-}
-
-.cats-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.cats-btns {
-  display: flex;
-}
-
-@media (min-width: 768px) {
-  .cats-info {
+:host {
+    /* La fila vive en una celda de grid para poder abrir/cerrar su altura al entrar o salir. */
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(1, minmax(0, 1fr));
-    width: 100%;
-    margin-left: 12px;
-  }
+    grid-template-rows: 1fr;
+    border-top: 1px solid var(--border);
+}
 
-  .cats-btns {
-    grid-column-end: 5;
-    place-self: end;
-    flex-direction: row;
-    grid-column: span 1 / span 1;
-  }
+.clip { min-height: 0; }
+
+/* ── Móvil: flex con salto de línea ─────────────────────────────────────
+   Nombre y monto comparten la primera línea mientras quepan; si no, el monto
+   (con el botón ⋯) baja a la siguiente en vez de aplastar el nombre. */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 8px;
+    padding: 14px 4px;
+}
+
+.cell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.cell-name { order: 1; flex: 1 1 9rem; gap: 10px; }
+.cell-amount { order: 2; flex: none; margin-left: auto; justify-content: flex-end; }
+.cell-toggle { order: 3; flex: none; }
+.cell-pct { order: 4; flex: 1 1 100%; gap: 12px; }
+.cell-actions { order: 5; flex: 1 1 100%; gap: 8px; justify-content: flex-end; display: none; }
+.cell-actions.open {
+    display: flex;
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+@starting-style {
+    .cell-actions.open { opacity: 0; transform: translateY(-4px); }
+}
+
+/* Íconos neutros: el color de la categoría vive solo en su barra. */
+.cat-icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--text-secondary);
+}
+
+.name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.locked-badge {
+    display: inline-flex;
+    flex: none;
+    color: var(--text-secondary);
+}
+
+.mini-track {
+    flex: 1;
+    min-width: 2rem;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-track);
+    overflow: hidden;
+}
+
+.mini-fill {
+    display: block;
+    height: 100%;
+    /* Recorte en vez de width: se anima sin recalcular el layout. */
+    clip-path: inset(0 calc(100% - var(--fill)) 0 0 round 999px);
+    transition: clip-path var(--dur-morph) var(--ease-in-out), opacity var(--dur-base) ease;
+}
+
+@starting-style {
+    .mini-fill { clip-path: inset(0 100% 0 0 round 999px); }
+}
+
+.is-locked .mini-fill { opacity: 0.4; }
+
+.pct {
+    display: block;
+    flex: none;
+    min-width: 3.5rem;
+    text-align: right;
+    font-size: 14px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.amount {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.field-suffix {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.field-compact {
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 8px;
+    font-size: 15px;
+}
+
+.cell-name .field-compact { flex: 1; width: 100%; }
+
+.icon-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 10px;
+    color: var(--text-primary);
+}
+
+.icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.icon-btn-accent {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: transparent;
+}
+
+.cancel-x { font-size: 22px; line-height: 1; }
+.edit-label,
+.btn-text { display: none; }
+
+/* ── Color: un botón con el color actual; la paleta solo si se abre ── */
+.cell-colors {
+    order: 6;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.color-toggle {
+    gap: 8px;
+    height: 36px;
+    font: 14px var(--font-numeric);
+    color: var(--text-secondary);
+}
+
+.color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+}
+
+.swatches {
+    /* 9 opciones en una sola fila aun en 320px. */
+    display: grid;
+    grid-template-columns: repeat(9, minmax(24px, 32px));
+    place-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.swatch {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--swatch);
+    cursor: pointer;
+    transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+
+.swatch input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* Anillo con hueco: marca la elegida sin sumar otro color. */
+.swatch:has(input:checked) { box-shadow: 0 0 0 2px var(--surface-page), 0 0 0 4px var(--text-primary); }
+.swatch:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 5px; }
+.swatch:active { transform: scale(0.94); }
+
+.swatch-auto {
+    border: 1.5px dashed var(--text-secondary);
+    background: transparent;
+}
+
+/* Táctil: zona de toque mayor sin agrandar el círculo. */
+@media (pointer: coarse) {
+    .swatch::after { content: ''; position: absolute; inset: -6px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .swatch:not(:has(input:checked)):hover { box-shadow: 0 0 0 2px var(--surface-page), 0 0 0 4px var(--border-strong); }
+
+    .icon-btn-danger:not(:disabled):hover {
+        color: var(--critical);
+        border-color: rgba(248, 113, 113, 0.4);
+        background: rgba(248, 113, 113, 0.08);
+        box-shadow: none;
+    }
+
+    .icon-btn-accent:hover { background: var(--accent-strong); color: var(--on-accent); }
+}
+
+/* ── Escritorio: fila de tabla ───────────────────────────────────────────
+   Todas las filas y el encabezado comparten las mismas columnas (subgrid). */
+@media (min-width: 768px) {
+    :host,
+    .clip,
+    .row {
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+    }
+
+    .clip,
+    .row { display: grid; }
+
+    .row { align-items: center; padding: 12px 8px; }
+
+    .cell { order: 0; margin-left: 0; }
+    .cell-toggle { display: none; }
+    .cell-actions { display: flex; }
+    .cell-colors { grid-column: 1 / -1; }
+}
+
+/* ── Editando en móvil y tablet: un panel ordenado ──────────────────────
+   Nombre arriba; Porcentaje y Monto con etiqueta, lado a lado; color; y
+   Cancelar / Guardar con texto. Sin la barra: lo importante son los campos. */
+@media (max-width: 1023.98px) {
+    .row.is-editing {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            "name    name"
+            "pct     amount"
+            "colors  colors"
+            "actions actions";
+        gap: 12px;
+        margin: 6px 0;
+        padding: 14px;
+        border-radius: 12px;
+        background: var(--surface-raised);
+    }
+
+    .is-editing .cell-toggle { display: none; }
+    .is-editing .cell-name { grid-area: name; }
+    .is-editing .cell-pct { grid-area: pct; }
+    .is-editing .cell-amount { grid-area: amount; margin-left: 0; }
+    .is-editing .cell-colors { grid-area: colors; }
+    .is-editing .cell-actions { grid-area: actions; }
+
+    .is-editing .cell-pct,
+    .is-editing .cell-amount {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .is-editing .edit-label { display: block; }
+    .is-editing .mini-track { display: none; }
+    .is-editing .field-suffix { width: 100%; }
+    /* El ancho "según lo escrito" es para la tabla; aquí el campo llena su columna. */
+    .is-editing .field-suffix .field-compact { flex: 1; width: auto !important; }
+
+    .is-editing .edit-btn { width: auto; padding: 0 16px; font: 600 14px var(--font-numeric); }
+    .is-editing .edit-btn .cancel-x,
+    .is-editing .edit-btn .btn-icon { display: none; }
+    .is-editing .btn-text { display: inline; }
+}
+
+/* Muy angosto: Porcentaje y Monto uno debajo del otro. */
+@media (max-width: 359.98px) {
+    .row.is-editing {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "name" "pct" "amount" "colors" "actions";
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mini-fill { transition: opacity var(--dur-base) ease; }
+    .cell-actions.open { transition: opacity var(--dur-fast) ease; transform: none; }
+    .swatch { transition: box-shadow var(--dur-fast) ease; }
+    .swatch:active { transform: none; }
 }

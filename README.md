@@ -1,59 +1,214 @@
-# BudgetAppPro
+# Getter — presupuesto por porcentajes
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.10.
+Getter reparte tu balance en categorías por porcentaje (Ahorro, Hogar, Transporte…)
+y te dice al instante cuánto dinero le toca a cada una, cuánto falta por asignar y
+si te pasaste del 100 %. Se puede usar sin cuenta (los datos quedan en el navegador)
+o con sesión (las categorías se guardan en Supabase).
 
-## Development server
+Producción: <https://getter-kappa.vercel.app>
 
-To start a local development server, run:
+## Funcionalidades
 
-```bash
-ng serve
-```
+- **Balance total** con formato colombiano (`3.500.000`) y barra de reparto por categoría.
+  Siempre abre en `1.000.000`: el monto no se guarda entre visitas.
+- **Categorías**: crear, editar nombre / porcentaje / monto (uno recalcula el otro),
+  elegir color, bloquear y eliminar con **Deshacer** durante 5 s.
+- **Repartir**: distribuye en partes iguales lo que falta (o quita lo que sobra)
+  entre las categorías **no bloqueadas**.
+- **Presets**: un preset de ejemplo más hasta 6 propios. Aplicar uno reemplaza las
+  categorías y se puede deshacer durante 8 s.
+- **Cuentas** con Supabase Auth (registro e inicio de sesión con correo).
+- **Responsive** (móvil, tablet, escritorio), accesible con teclado y lector de
+  pantalla, y con animaciones que respetan `prefers-reduced-motion`.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Stack
 
-## Code scaffolding
+| Área | Herramienta |
+| --- | --- |
+| Framework | Angular 21 (componentes standalone, signals, sin zone.js) |
+| Estilos | Tailwind CSS 4 + CSS por componente con tokens en `src/styles.css` |
+| Backend | Supabase (Postgres + Auth) vía `@supabase/supabase-js` |
+| Pruebas | Vitest + jsdom con el builder `@angular/build:unit-test` |
+| Íconos | SVG de Bootstrap Icons embebidos en `atoms/icon` |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Empezar
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Requisitos: **Node 20.19+, 22.12+ o 24+** y npm.
 
 ```bash
-ng test
+npm install
 ```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
 
 ```bash
-ng e2e
+npm start
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+La app queda en `http://localhost:4200/`. Para usar otro puerto:
 
-## Additional Resources
+```bash
+npx ng serve --port 4317
+```
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+### Scripts
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm start` | Servidor de desarrollo con recarga automática |
+| `npm run build` | Build de producción en `dist/` |
+| `npm run watch` | Build de desarrollo que se regenera al guardar |
+| `npm test` | Pruebas unitarias en modo observador |
+| `npm run test:ci` | Pruebas unitarias una sola vez (para CI o antes de un commit) |
+
+## Configurar Supabase
+
+La URL del proyecto y la **anon key** están en `src/environments/environment.ts`.
+La anon key es pública por diseño: la seguridad depende de las políticas RLS de la
+base de datos. **Nunca** pongas ahí la `service_role` key.
+
+La app usa dos tablas. Este esquema de referencia sale de lo que el código lee y
+escribe (`core/services/categories-repository.service.ts`):
+
+```sql
+create table public.categories (
+  id              uuid primary key default gen_random_uuid(),
+  user_id         uuid not null default auth.uid() references auth.users on delete cascade,
+  name            text not null,
+  percentage      numeric not null default 0,
+  assigned_amount numeric not null default 0,
+  locked          boolean not null default false,
+  icon_name       text not null,
+  created_at      timestamptz not null default now()
+);
+
+create table public.preset_cats (
+  preset_id   text primary key,           -- lo genera la app (crypto.randomUUID)
+  user_id     uuid not null default auth.uid() references auth.users on delete cascade,
+  preset_name text not null,
+  categories  jsonb not null
+);
+
+-- Cada usuario solo ve y modifica sus filas.
+alter table public.categories  enable row level security;
+alter table public.preset_cats enable row level security;
+
+create policy "dueño" on public.categories
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "dueño" on public.preset_cats
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+```
+
+> La app no envía `user_id` al insertar: la columna debe tomar `auth.uid()` por defecto.
+
+## Cómo se guardan los datos
+
+`core/services/budget.service.ts` es la única fuente de verdad de la pantalla.
+
+| Quién | Categorías y presets | Orden y colores |
+| --- | --- | --- |
+| Invitado | `localStorage` → `getter:guest-budget` | mismo lugar |
+| Con sesión | Supabase (`categories`, `preset_cats`) | `localStorage` → `getter:user-meta:<id>` |
+
+Reglas que siguen todos los cambios:
+
+1. **Optimistas**: la pantalla cambia al instante y luego se guarda.
+2. **Si el servidor falla**, aparece un aviso y se recarga lo que de verdad quedó
+   guardado: la pantalla nunca muestra datos que no existen.
+3. **Borrar** espera al "Deshacer". Si se recarga la página antes, el borrado
+   pendiente se confirma al volver a abrir (la categoría no reaparece).
+4. **Aplicar un preset** crea primero las categorías nuevas y solo después borra
+   las anteriores: si algo falla a mitad, no se pierde nada.
+5. Las categorías de ejemplo se crean **una sola vez** por usuario. Si las borra
+   todas, no vuelven.
+6. Mientras `AuthService.ready()` es `false` no se carga nada, para no mostrarle a
+   un usuario con sesión los datos del invitado.
+
+El **color** de cada categoría se guarda solo en el navegador. Las que no tienen color
+elegido reciben uno automático de la paleta `--series-1…8`, que se queda con la
+categoría aunque se borren o reordenen otras.
+
+## Estructura
+
+```text
+src/
+├── app/
+│   ├── core/
+│   │   ├── models/              # CategoryInterface, presets y filas de Supabase
+│   │   └── services/            # Budget (estado), CategoriesRepository (SQL), Auth, Supabase
+│   ├── features/dashboard/      # Página principal: arma el tablero
+│   └── shared/components/       # Atomic design
+│       ├── atoms/               # icon, animated-number, brand
+│       ├── molecules/           # category, total-balance, preset-card, topbar, create-distribute-cat
+│       └── organisms/           # category-card (lista + deshacer), auth (log-in, sign-up)
+├── environments/                # URL y anon key de Supabase
+├── testing/                     # Dobles de prueba y setup de Vitest (no van al build)
+└── styles.css                   # Tokens de color, tipografía, animaciones y utilidades
+```
+
+Rutas: `/` (tablero), `/logIn` y `/signUp`.
+
+## Pruebas
+
+```bash
+npm run test:ci
+```
+
+Hay **134 pruebas** en 15 archivos `*.spec.ts`, junto a cada servicio y componente.
+Ninguna habla con Supabase:
+
+- `src/testing/fakes.ts` reemplaza `AuthService` y `CategoriesRepository` por versiones
+  en memoria con espías de Vitest. `provideFakeBackend()` los registra en el `TestBed`,
+  `fakeAuth().currentUser.set(fakeUser())` simula una sesión y
+  `fakeRepo().failNext('update')` simula un error 500 en la siguiente llamada.
+- `settle()` ejecuta los `effect` pendientes y resuelve las promesas encadenadas.
+  Úsalo después de cambiar la sesión o de llamar al servicio.
+- `src/testing/setup.ts` completa lo que jsdom no trae (por ejemplo `CSS.escape`).
+
+Qué cubren:
+
+| Archivo | Cubre |
+| --- | --- |
+| `budget.service.spec.ts` | Carga de invitado y usuario, persistencia, repartir, colores, deshacer, borrados pendientes, presets y errores del servidor |
+| `categories-repository.service.spec.ts` | Conversión fila ↔ modelo, inserción en bloque, `update` sin fila, borrado con `in` |
+| `auth.service.spec.ts` | Sesión inicial, `ready`, refresco del token, login, registro y cierre de sesión |
+| Componentes | Edición y validaciones, topes de porcentaje, deshacer con temporizador, presets, barra de reparto, accesibilidad básica (etiquetas, `aria-*`) |
+
+Convenciones para nuevas pruebas:
+
+- Los nombres de los tests describen el comportamiento en español: «no deja pasar de lo libre».
+- Prueba lo que ve o hace la persona (texto, botones, eventos), no detalles internos.
+- Los componentes usan campos normales además de signals. Después de cambiar uno
+  desde el test, llama a `fixture.changeDetectorRef.markForCheck()` antes de
+  `detectChanges()`; los specs ya traen un helper `render()` que lo hace.
+- Para temporizadores usa `vi.useFakeTimers()` y restáuralos en `afterEach`.
+
+## Accesibilidad y diseño
+
+- La tabla de categorías usa `role="table"` con filas y celdas, y la lista avisa
+  `aria-busy` mientras carga.
+- Todos los botones de íconos tienen `aria-label`. Al borrar o aplicar un preset,
+  el foco pasa a **Deshacer**.
+- Las cifras cuentan hasta su nuevo valor en 300 ms solo cuando cambian por una
+  acción (no al escribir) y nunca con movimiento reducido.
+- La paleta de categorías (`--series-1…8`) está validada para daltonismo. El color
+  nunca es la única pista: cada parte tiene nombre y porcentaje.
+
+## Problemas conocidos
+
+- El bundle inicial pesa ~612 kB, más que el presupuesto de 500 kB de `angular.json`
+  (solo es un aviso). Casi todo es `supabase-js`.
+- `category.css` pesa 5,1 kB frente al aviso de 4 kB por componente.
+- `angular.json` permite un host de ngrok en `serve.allowedHosts` para probar desde
+  el celular. Quítalo si ya no lo usas.
+
+## Historial
+
+Resumen del historial de commits:
+
+| Fecha | Hito |
+| --- | --- |
+| Mayo 2026 | Primera versión: átomos, lista de categorías y mock de datos. Luego editar, bloquear y eliminar, porcentaje libre y primeros presets |
+| Junio 2026 | Calculadora de porcentajes y formato de números |
+| Julio 2026 | Supabase: tablas, repositorio SQL, cálculo de porcentaje dentro de cada categoría, rutas de login y registro |
+| Agosto 2026 | Registro e inicio de sesión integrados, lógica de Repartir, arreglos de crear, borrar y montos, primer diseño responsive y presets guardados |
+| Septiembre 2026 | Limpieza de logs y ancho de ventana con RxJS |
+| Diciembre 2026 | Auditoría de UI/UX y accesibilidad, rediseño de jerarquía visual y animaciones, colores por categoría, presets renovados, arreglo de categorías duplicadas o perdidas al recargar, y esta suite de pruebas |

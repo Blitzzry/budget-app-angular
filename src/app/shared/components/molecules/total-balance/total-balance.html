@@ -1,16 +1,60 @@
-<div class="card p-5 h-full gap-2 flex flex-col rounded-2xl border p-7">
-    <div class="flex flex-col items-center justify-between">
-        <h1 class="text-xl main-title font-bold">Balance total</h1>
-        <div class="flex items-center gap-3 my-2">
-            <input [ngModel]="displayValue" (ngModelChange)="onModelChange($event)" type="text" class="principal text-4xl text-center"/>
+@let a = budgetService.allocation();
+<section class="card hero h-full" aria-labelledby="balance-label">
+    <div class="hero-top">
+        <div class="balance-col" [style.--chars]="displayValue().length + 1">
+            <label id="balance-label" for="total-balance" class="eyebrow">Balance total</label>
+            <div class="amount-field">
+                <span class="currency num" aria-hidden="true">$</span>
+                <input id="total-balance" [ngModel]="displayValue()" (ngModelChange)="onModelChange($event)" type="text"
+                    inputmode="numeric" autocomplete="off" class="amount-input num" />
+            </div>
         </div>
+
+        <p class="status" [attr.data-state]="a.state" role="status" aria-live="polite">
+            @switch (a.state) {
+            @case ('complete') { <span class="dot" aria-hidden="true"></span> Todo asignado }
+            @case ('pending') { <span class="dot" aria-hidden="true"></span> Falta asignar {{ a.availablePct | number:'1.0-2' }}% }
+            @case ('over') { <span class="dot" aria-hidden="true"></span> Excedido por {{ -a.availablePct | number:'1.0-2' }}% }
+            }
+        </p>
     </div>
-    <div class="border-t pt-4"></div>
-    <div class="flex flex-col items-center gap-2 justify-center">
-        <div class="flex items-center gap-2">
-            <p class="text-lg text-center principal">Disponible para usar:</p>
-            <span class="text-sm text-gray-800" [ngClass]="statusColor">{{
-                budgetService.totalPercentage() | number:'1.0-2' }}%</span>
+
+    <div class="allocation" role="img" [attr.aria-label]="barLabel()">
+        @for (seg of segments(); track seg.id) {
+        <span class="segment" [style.background]="seg.color" [style.--s]="seg.start + '%'"
+            [style.--l]="seg.insetLeft" [style.--r]="seg.insetRight"
+            [title]="seg.name + ' · ' + (seg.pct | number:'1.0-2') + '%'"></span>
+        }
+    </div>
+
+    <dl class="stats">
+        <div>
+            <dt class="eyebrow">Asignado</dt>
+            <dd class="stat-value"><app-animated-number [value]="a.assignedAmount" prefix="$" /></dd>
+            <dd class="stat-sub"><app-animated-number [value]="a.assignedPct" [maxFractionDigits]="2" suffix="%" /></dd>
         </div>
+        <div>
+            <dt class="eyebrow">{{ a.state === 'over' ? 'Excedido' : 'Disponible' }}</dt>
+            <dd class="stat-value" [class.over]="a.state === 'over'">
+                <app-animated-number [value]="a.availableAmount" [prefix]="a.state === 'over' ? '−$' : '$'" /></dd>
+            <dd class="stat-sub"><app-animated-number [value]="a.availablePct < 0 ? -a.availablePct : a.availablePct"
+                    [maxFractionDigits]="2" suffix="%" /></dd>
+        </div>
+    </dl>
+
+    @if (a.state !== 'complete') {
+    <div class="hero-action" animate.enter="anim-rise-in" animate.leave="anim-fade-out">
+        <button type="button" class="btn-primary" (click)="budgetService.distributePercentage()"
+            [disabled]="a.unlockedCount === 0">
+            {{ a.state === 'pending' ? 'Repartir' : 'Quitar' }}
+            {{ (a.availablePct < 0 ? -a.availablePct : a.availablePct) | number:'1.0-2' }}%
+            entre {{ a.unlockedCount }} {{ a.unlockedCount === 1 ? 'categoría' : 'categorías' }}
+        </button>
+        @if (a.unlockedCount === 0) {
+        <p class="text-secondary text-sm">Desbloquea alguna categoría para repartir.</p>
+        } @else {
+        <p class="text-secondary text-sm">En partes iguales, sin tocar las bloqueadas.</p>
+        }
     </div>
-</div>
+    }
+</section>
